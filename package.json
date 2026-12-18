@@ -1,0 +1,46 @@
+{
+  "name": "@vorq-ai/opencode-plugin",
+  "version": "0.1.0",
+  "description": "OpenCode plugin for VORQ sync endpoints: pay per call from a prepaid wallet balance, no API key",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vorq-ai/vorq-opencode-plugin.git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@opencode/plugin": "^2.6.4",
+    "@vorq-ai/client-sdk": "^0.4.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "viem": "^2.58.14",
+    "vitest": "^5.1.2"
+  }
+}
