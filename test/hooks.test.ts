@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PrivateKeySigner } from "@vorq-ai/client-sdk";
-import { REFRESH_WINDOW_MS, refresher, refreshOnRefusal, signRequest, walletSigner } from "../src/hooks.js";
+import { REFRESH_WINDOW_MS, refresher, refreshOnRefusal, signRequest, walletSigner, withTopUpCommand } from "../src/hooks.js";
 import { ENDPOINT, QWEN, TEST_ADDRESS, TEST_KEY, client } from "./fixtures.js";
 
 afterEach(() => {
@@ -136,5 +136,35 @@ describe("refresher", () => {
     })();
     await vi.waitFor(() => expect(error).toHaveBeenCalledTimes(1));
     expect(String(error.mock.calls[0]![0])).toContain("coordinator down");
+  });
+});
+
+describe("withTopUpCommand", () => {
+  it("adds the top-up command to a 402 insufficient_funds and keeps the rest", async () => {
+    const response = new Response(
+      JSON.stringify({ error: { message: "0xabc has 0 available", code: "insufficient_funds" }, available: "0" }),
+      { status: 402, headers: { "content-type": "application/json", "payment-required": "abc", "content-length": "1" } },
+    );
+    const answer = await withTopUpCommand(response);
+    expect(answer.status).toBe(402);
+    expect(answer.headers.get("payment-required")).toBe("abc");
+    expect(answer.headers.get("content-length")).toBeNull();
+    expect(await answer.json()).toEqual({
+      error: {
+        message: "0xabc has 0 available. To add balance: npx @vorq-ai/opencode-plugin topup <usd>",
+        code: "insufficient_funds",
+      },
+      available: "0",
+    });
+  });
+
+  it("answers any other response as it came", async () => {
+    for (const response of [
+      refusal("invalid_payment"),
+      new Response("not json", { status: 402 }),
+      new Response("data: {}\n\n", { status: 200 }),
+    ]) {
+      expect(await withTopUpCommand(response)).toBe(response);
+    }
   });
 });

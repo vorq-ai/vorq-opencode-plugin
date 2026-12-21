@@ -3,6 +3,15 @@
 All notable changes to `@vorq-ai/opencode-plugin` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- `npx @vorq-ai/opencode-plugin topup <usd>` deposits into the wallet's VORQ balance, and
+  `npx @vorq-ai/opencode-plugin balance` reads it.
+- A call refused `402` `insufficient_funds` now ends with that top-up command in the error
+  OpenCode shows.
+
 ## [0.1.1] — 2026-12-21
 
 ### Changed

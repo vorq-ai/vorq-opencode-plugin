@@ -1,5 +1,6 @@
 import { PrivateKeySigner, type SyncEndpoint } from "@vorq-ai/client-sdk";
 import { PAYMENT_HEADER, paymentHeader } from "./sign.js";
+import { TOPUP_COMMAND } from "./topup.js";
 
 /** The parts of OpenCode's `http.request` event the signer reads and replaces. */
 export interface RequestEvent {
@@ -69,4 +70,24 @@ export async function refreshOnRefusal(response: Response, refresh: () => void):
     return; // not a refusal this hook can read
   }
   if (body?.error?.code === "invalid_payment") refresh();
+}
+
+/**
+ * A `402` `insufficient_funds` with the top-up command added to its message, so
+ * the error OpenCode shows says how to add balance. Any other response as it came.
+ */
+export async function withTopUpCommand(response: Response): Promise<Response> {
+  if (response.status !== 402) return response;
+  let body: { error?: { code?: unknown; message?: unknown } } | null;
+  try {
+    body = await response.clone().json();
+  } catch {
+    return response;
+  }
+  if (body?.error?.code !== "insufficient_funds") return response;
+  body.error.message = `${String(body.error.message)}. To add balance: ${TOPUP_COMMAND}`;
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  headers.delete("content-encoding");
+  return new Response(JSON.stringify(body), { status: 402, statusText: response.statusText, headers });
 }

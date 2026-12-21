@@ -1,7 +1,7 @@
 import { Plugin, Provider } from "@opencode/plugin";
 import { Client } from "@vorq-ai/client-sdk";
 import { buildCatalog, providerID } from "./catalog.js";
-import { refresher, refreshOnRefusal, signRequest, walletSigner } from "./hooks.js";
+import { refresher, refreshOnRefusal, signRequest, walletSigner, withTopUpCommand } from "./hooks.js";
 
 const provider: Provider.Info = {
   ...Provider.Info.empty(providerID),
@@ -31,7 +31,14 @@ async function setup(ctx: Plugin.Context): Promise<void> {
     (event) => signRequest(event, catalog.endpoints, () => signer ?? walletSigner()),
     { providerID },
   );
-  await ctx.session.hook("http.response", (event) => refreshOnRefusal(event.response, refresh), { providerID });
+  await ctx.session.hook(
+    "http.response",
+    async (event) => {
+      await refreshOnRefusal(event.response, refresh);
+      event.response = await withTopUpCommand(event.response);
+    },
+    { providerID },
+  );
 }
 
 export default Plugin.define({ id: "vorq", setup });

@@ -74,23 +74,20 @@ most once a minute: the refused call fails, and the calls after it are signed at
 ## Insufficient balance
 
 When your available balance does not cover a call's cap, the endpoint refuses it with `402`
-`insufficient_funds`. The response names your available balance, the call's lock and a URL to top
-up at. Nothing is charged.
+`insufficient_funds`. The error OpenCode shows names your available balance, the call's lock and
+the command that adds balance. Nothing is charged.
 
 ## Add balance
 
-Deposit with the [VORQ client SDK](https://www.npmjs.com/package/@vorq-ai/client-sdk), signed by
-the same wallet:
+With the same `VORQ_WALLET_KEY` exported, deposit as many dollars as you choose:
 
-```ts
-import { Client, PrivateKeySigner } from "@vorq-ai/client-sdk";
-
-const client = new Client({ signer: new PrivateKeySigner() }); // $VORQ_WALLET_KEY
-await client.deposit("10"); // signs $10 + the deposit fee; $10 is credited
-console.log(await client.balance()); // { balance, reserved, available, ... }
+```sh
+npx @vorq-ai/opencode-plugin topup 10    # credits $10; the wallet signs $10 + the deposit fee
+npx @vorq-ai/opencode-plugin balance     # what is available now
 ```
 
 A deposit is a gasless authorization in the deployment's USDC: the wallet needs USDC and no ETH.
+The plugin never deposits by itself.
 
 ## Privacy
 
