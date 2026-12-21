@@ -3,7 +3,7 @@
 All notable changes to `@vorq-ai/opencode-plugin` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.1.2] — 2026-12-21
 
 ### Added
 
@@ -11,6 +11,14 @@ All notable changes to `@vorq-ai/opencode-plugin` are documented here. The forma
   `npx @vorq-ai/opencode-plugin balance` reads it.
 - A call refused `402` `insufficient_funds` now ends with that top-up command in the error
   OpenCode shows.
+
+### Changed
+
+- A model is listed with at most 32,768 output tokens. OpenCode asks for the listed limit on
+  every call and the call's lock is priced from it, so a model listed at 131,072 held the
+  price of that many output tokens on each call.
+- `@vorq-ai/client-sdk` 0.4.4: an image OpenCode attaches or reads no longer adds its base64
+  bytes to a call's cap, only the per-image units.
 
 ## [0.1.1] — 2026-12-21
 

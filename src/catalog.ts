@@ -15,9 +15,17 @@ export interface Catalog {
 const usdPerMillion = (rate: string) => Number(rate) as Model.Cost["input"];
 
 /**
+ * The most output tokens a listed model advertises. OpenCode asks for a model's
+ * whole output limit on every call and the call's lock is priced from what it
+ * asks for, so a model that can write 131,072 tokens would hold that much of the
+ * balance for each call. A model with a lower limit keeps its own.
+ */
+export const MAX_OUTPUT_TOKENS = 32768;
+
+/**
  * Every model served at sync, at its first endpoint in `syncEndpoints` (the
- * cheapest), with the limits and capabilities the coordinator states for it, in
- * the coordinator's order (by name). A model it states no limits for is left out
+ * cheapest), with the limits and capabilities the coordinator states for it
+ * (output at most `MAX_OUTPUT_TOKENS`), in the coordinator's order (by name). A model it states no limits for is left out
  * with one line on stderr. A coordinator failure throws.
  */
 export async function buildCatalog(client: CatalogSource): Promise<Catalog> {
@@ -50,7 +58,7 @@ export async function buildCatalog(client: CatalogSource): Promise<Catalog> {
           cache: { read: usdPerMillion(endpoint.rateInCached), write: usdPerMillion(endpoint.rateIn) },
         },
       ],
-      limit: { context: contextLength, output: maxOutputTokens },
+      limit: { context: contextLength, output: Math.min(maxOutputTokens, MAX_OUTPUT_TOKENS) },
     });
   }
   return { models, endpoints };

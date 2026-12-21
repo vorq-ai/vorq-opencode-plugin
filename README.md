@@ -45,7 +45,7 @@ request, `GET /v1/sync/models`:
 
 - every model with a sync ask, at the cheapest provider that lists an endpoint for it;
 - that ask's rates, in USD per 1M tokens, shown as the model's price;
-- the model's context length, output limit, input types and tool support.
+- the model's context length, output limit (at most 32,768 tokens), input types and tool support.
 
 A model the coordinator states no context length, output limit, input types or supported
 parameters for is not listed, and the plugin prints one line on stderr naming it.
@@ -57,9 +57,10 @@ protocol fee included, priced at the provider's rates from the size of the reque
 output limit (`max_tokens` or `max_completion_tokens`). Your balance must cover that cap when the
 call starts. The provider charges the metered usage when the call ends and releases the rest.
 
-OpenCode asks for the model's full output limit on each call, so a call's cap, and the balance
-it needs, is mostly that limit times the model's output rate, plus the request's size at the
-input rate.
+OpenCode asks for the output limit a model is listed with on each call, so a call's cap, and
+the balance it needs, is mostly that limit times the model's output rate, plus the request's
+size at the input rate. The plugin lists a model with at most 32,768 output tokens, whatever
+the model can write, to keep that cap down: one answer is at most that long.
 
 Every request OpenCode sends to a `vorq/` model is a paid call, whatever it is for. OpenCode
 also sends a short request to title each session: a separate paid call on the same model.

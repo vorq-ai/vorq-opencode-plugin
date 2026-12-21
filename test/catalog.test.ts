@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildCatalog } from "../src/catalog.js";
+import { MAX_OUTPUT_TOKENS, buildCatalog } from "../src/catalog.js";
 import { BARE, COORDINATOR, ENDPOINT, ENDPOINT_B, GLM, QWEN, client, network, syncModels, type NetworkState } from "./fixtures.js";
 
 afterEach(() => {
@@ -33,6 +33,17 @@ describe("buildCatalog", () => {
     });
     expect([...endpoints.keys()]).toEqual([QWEN, GLM]);
     expect(endpoints.get(GLM)).toMatchObject({ url: ENDPOINT_B, providerId: 4 });
+  });
+
+  it("advertises at most MAX_OUTPUT_TOKENS of output, and a lower limit as stated", async () => {
+    quiet();
+    const rows = syncModels();
+    rows.find((row) => row.model === QWEN)!.max_output_tokens = 131072;
+    const { models } = await buildCatalog(client(network({ models: rows, requests: [] })));
+
+    expect(MAX_OUTPUT_TOKENS).toBe(32768);
+    expect(models.find((m) => m.id === QWEN)!.limit).toEqual({ context: 262144, output: 32768 });
+    expect(models.find((m) => m.id === GLM)!.limit).toEqual({ context: 131072, output: 16384 });
   });
 
   it("takes each model's first endpoint, the cheapest, and ignores the rest", async () => {
