@@ -1,6 +1,6 @@
 {
   "name": "@vorq-ai/opencode-plugin",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "OpenCode plugin for VORQ sync endpoints: pay per call from a prepaid wallet balance, no API key",
   "license": "Apache-2.0",
   "type": "module",

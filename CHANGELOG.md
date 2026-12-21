@@ -3,7 +3,14 @@
 All notable changes to `@vorq-ai/opencode-plugin` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [0.1.0] — Unreleased
+## [0.1.1] — 2026-12-21
+
+### Changed
+
+- Releases are published from CI by npm trusted publishing and carry a provenance statement.
+  No change to the code.
+
+## [0.1.0] — 2026-12-21
 
 ### Added
 

@@ -6,7 +6,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write        # npm provenance signs against this
+  id-token: write        # npm trusted publishing and provenance authenticate with this
 
 # A tag is published once: a second run of the same tag waits rather than racing it.
 concurrency:
@@ -39,7 +39,9 @@ jobs:
             echo "tag $REF_NAME does not match package version $expected" >&2
             exit 1
           fi
+      # No token: npm trusts this workflow file (trusted publishing, OIDC).
+      # That needs npm 11.5.1 or later, and Node 22 ships npm 10.
       - name: publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --provenance --access public
+        run: |
+          npm install -g npm@11
+          npm publish --provenance --access public
