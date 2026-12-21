@@ -1,7 +1,7 @@
 import type { Model, Plugin, Provider } from "@opencode/plugin";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import plugin from "../src/index.js";
-import { ENDPOINT, QWEN, TEST_KEY, asks, network, type NetworkState } from "./fixtures.js";
+import { ENDPOINT, QWEN, TEST_KEY, network, syncModels, type NetworkState } from "./fixtures.js";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -50,7 +50,7 @@ const amount = (request: Request) =>
 
 describe("the vorq plugin", () => {
   it("adds the vorq provider, signs its calls, and re-reads the rates after a 402 invalid_payment", async () => {
-    const state = { asks: asks() };
+    const state = { models: syncModels() };
     vi.stubGlobal("fetch", network(state));
     vi.stubEnv("VORQ_WALLET_KEY", TEST_KEY);
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -75,7 +75,7 @@ describe("the vorq plugin", () => {
     await hooks.get("http.request")!.callback(before);
     expect(before.request.url).toBe(`${ENDPOINT}/v1/chat/completions`);
 
-    state.asks = asks("0.4");
+    state.models = syncModels("0.4");
     const response = new Response(JSON.stringify({ error: { code: "invalid_payment", message: "payment: no" } }), {
       status: 402,
     });
@@ -90,7 +90,7 @@ describe("the vorq plugin", () => {
   });
 
   it("keeps its catalog when a rebuild fails", async () => {
-    const state: NetworkState = { asks: asks() };
+    const state: NetworkState = { models: syncModels() };
     vi.stubGlobal("fetch", network(state));
     vi.stubEnv("VORQ_WALLET_KEY", TEST_KEY);
     const error = vi.spyOn(console, "error").mockImplementation(() => {});

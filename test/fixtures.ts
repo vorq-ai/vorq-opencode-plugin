@@ -26,91 +26,67 @@ export const CHAIN = {
 export const QWEN = "qwen/qwen3.8-27b-abliterated:fp8";
 export const GLM = "zai-org/glm-5.3-abliterated:nvfp4";
 export const BARE = "acme/bare-listing:fp8";
-export const ASYNC = "acme/async-only:fp8";
 
-// Not in name order, so the catalog's own sort is what orders its models.
-const CATALOG = [
-  { name: GLM, id: 28 },
-  { name: ASYNC, id: 40 },
-  { name: QWEN, id: 27 },
-  { name: BARE, id: 29 },
-];
+/** A provider entry of a `GET /v1/sync/models` row. */
+const entry = (providerId: number, rateIn: string, rateOut: string, rateInCached: string) => ({
+  provider_id: providerId,
+  endpoint: ENDPOINTS[providerId],
+  rate_in: rateIn,
+  rate_in_cached: rateInCached,
+  rate_out: rateOut,
+});
 
-export function asks(qwenRateIn = "0.04") {
+/**
+ * The coordinator's `GET /v1/sync/models` rows: models by name, each model's
+ * providers cheapest first. `BARE` is the row that states no limits.
+ */
+export function syncModels(qwenRateIn = "0.04") {
   return [
-    { provider_id: 3, model_id: 27, sla: 0, rate_in: qwenRateIn, rate_out: "1.35", rate_in_cached: "0.018" },
-    { provider_id: 4, model_id: 28, sla: 0, rate_in: "1", rate_out: "2", rate_in_cached: "0.15" },
-    { provider_id: 3, model_id: 29, sla: 0, rate_in: "0.12", rate_out: "0.5", rate_in_cached: "0.025" },
-    { provider_id: 3, model_id: 40, sla: 3600, rate_in: "0.1", rate_out: "0.2", rate_in_cached: "0.1" },
-  ];
+    {
+      model: BARE, model_id: 29,
+      context_length: null, max_output_tokens: null, input_modalities: null, supported_parameters: null,
+      providers: [entry(3, "0.12", "0.5", "0.025"), entry(4, "0.2", "0.6", "0.05")],
+    },
+    {
+      model: QWEN, model_id: 27,
+      context_length: 262144, max_output_tokens: 32768, input_modalities: ["text", "image"],
+      supported_parameters: ["max_tokens", "stop", "tools", "tool_choice", "response_format", "reasoning_effort"],
+      providers: [entry(3, qwenRateIn, "1.35", "0.018"), entry(4, "0.9", "3", "0.3")],
+    },
+    {
+      model: GLM, model_id: 28,
+      context_length: 131072, max_output_tokens: 16384, input_modalities: ["text"],
+      supported_parameters: ["max_tokens", "stop"],
+      providers: [entry(4, "1", "2", "0.15")],
+    },
+  ] as Record<string, unknown>[];
 }
-
-/** The endpoint's `GET /v1/models`; `BARE` has the shape that states no limits. */
-export const LISTING = [
-  {
-    id: QWEN, object: "model", created: 0, owned_by: "vorq", model_id: 27,
-    pricing: { rate_in: "0.04", rate_in_cached: "0.018", rate_out: "1.35" },
-    context_length: 262144, max_output_tokens: 32768, input_modalities: ["text", "image"],
-    supported_parameters: ["max_tokens", "stop", "tools", "tool_choice", "response_format", "reasoning_effort"],
-  },
-  {
-    id: GLM, object: "model", created: 0, owned_by: "vorq", model_id: 28,
-    pricing: { rate_in: "1", rate_in_cached: "0.15", rate_out: "2" },
-    context_length: 131072, max_output_tokens: 16384, input_modalities: ["text"],
-    supported_parameters: ["max_tokens", "stop"],
-  },
-  {
-    id: BARE, object: "model", created: 0, owned_by: "vorq", model_id: 29,
-    pricing: { rate_in: "0.12", rate_in_cached: "0.025", rate_out: "0.5" },
-  },
-];
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
-/** How an endpoint's `GET /v1/models` fails, when it does. */
-export type Failure = "unreachable" | "status" | "no-data" | "not-json";
-
 export interface NetworkState {
-  asks: ReturnType<typeof asks>;
-  /** Endpoints whose model list fails, and how. */
-  failing?: Record<string, Failure>;
+  models: ReturnType<typeof syncModels>;
   /** The coordinator answers every read 503. */
   coordinatorDown?: boolean;
+  /** Every URL fetched, without its query, in order. */
+  requests?: string[];
 }
 
-/**
- * The coordinator's public reads and the endpoints' model lists, served from
- * memory. `state` can be changed mid-test.
- */
-export function network(state: NetworkState = { asks: asks() }): typeof fetch {
+/** The coordinator's `GET /v1/sync/models`, served from memory. `state` can be changed mid-test. */
+export function network(state: NetworkState = { models: syncModels() }): typeof fetch {
   return async (input) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     const route = `${url.origin}${url.pathname}`;
+    state.requests?.push(route);
     if (url.origin === COORDINATOR && state.coordinatorDown) return json({ error: { message: "down" } }, 503);
-    if (route === `${COORDINATOR}/evm/chain`) return json(CHAIN);
-    if (route === `${COORDINATOR}/v1/models`) {
-      return json({
-        object: "list",
-        data: CATALOG.map((m) => ({ id: m.name, object: "model", owned_by: "vorq", vorq: { model_id: m.id, enabled: true } })),
-      });
-    }
-    if (route === `${COORDINATOR}/evm/asks`) {
+    if (route === `${COORDINATOR}/v1/sync/models`) {
       const model = url.searchParams.get("model");
-      return json({ asks: state.asks.filter((a) => model === null || a.model_id === Number(model)), as_of_block: 1 });
-    }
-    const provider = /^\/evm\/providers\/(\d+)$/.exec(url.pathname);
-    if (url.origin === COORDINATOR && provider !== null) {
-      const id = Number(provider[1]);
-      return json({ provider_id: id, name: "Test", endpoint: ENDPOINTS[id], operator: TEST_ADDRESS, box_key: "0x", listed: true });
-    }
-    if (url.pathname === "/v1/models" && Object.values(ENDPOINTS).includes(url.origin)) {
-      const failure = state.failing?.[url.origin];
-      if (failure === "unreachable") throw new TypeError("fetch failed");
-      if (failure === "status") return json({ error: { message: "down" } }, 503);
-      if (failure === "no-data") return json({ object: "list" });
-      if (failure === "not-json") return new Response("<html>", { status: 200 });
-      return json({ object: "list", data: LISTING });
+      return json({
+        chain: CHAIN,
+        models: state.models.filter((row) => model === null || row.model === model),
+        as_of_block: "1",
+      });
     }
     return json({ error: { message: `unrouted ${route}` } }, 404);
   };

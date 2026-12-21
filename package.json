@@ -35,7 +35,7 @@
   },
   "dependencies": {
     "@opencode/plugin": "^2.6.4",
-    "@vorq-ai/client-sdk": "^0.4.1"
+    "@vorq-ai/client-sdk": "^0.4.2"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

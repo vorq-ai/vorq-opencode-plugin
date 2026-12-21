@@ -18,7 +18,7 @@ async function setup(ctx: Plugin.Context): Promise<void> {
   const signer = process.env.VORQ_WALLET_KEY ? walletSigner() : undefined;
   // Transport failures are not retried, so an unreachable coordinator fails within one timeout.
   const client = new Client({ signer, timeoutMs: 15_000, maxRetries: 1 });
-  const build = () => buildCatalog(client, globalThis.fetch);
+  const build = () => buildCatalog(client);
   let catalog = await build();
   await ctx.provider.transform((editor) => editor.add({ info: provider, models: catalog.models }));
 

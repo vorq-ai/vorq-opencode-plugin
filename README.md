@@ -40,15 +40,15 @@ followed by the VORQ model name, for example `vorq/<org>/<model>:<precision>`.
 
 ## Where the list and the prices come from
 
-When OpenCode starts, the plugin reads the VORQ coordinator (`https://api.vorq.co`):
+When OpenCode starts, the plugin reads the VORQ coordinator (`https://api.vorq.co`) in one
+request, `GET /v1/sync/models`:
 
 - every model with a sync ask, at the cheapest provider that lists an endpoint for it;
 - that ask's rates, in USD per 1M tokens, shown as the model's price;
-- each endpoint's own `GET /v1/models`, for the context length, output limit, input types and
-  tool support.
+- the model's context length, output limit, input types and tool support.
 
-A model whose endpoint does not state its context length and output limit, or whose endpoint
-cannot be read, is not listed, and the plugin prints one line on stderr naming it.
+A model the coordinator states no context length, output limit, input types or supported
+parameters for is not listed, and the plugin prints one line on stderr naming it.
 
 ## What a call costs
 
